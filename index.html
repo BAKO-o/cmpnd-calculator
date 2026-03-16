@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>복리 계산기</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary: #4f6ef7;
+      --primary-dark: #3a57e8;
+      --secondary: #f97316;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #22c55e;
+      --radius: 16px;
+      --shadow: 0 4px 24px rgba(0,0,0,0.08);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    header h1 {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--primary);
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .tab-bar {
+      display: flex;
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 4px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+      gap: 4px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      background: transparent;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 2px 12px rgba(79,110,247,0.35);
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 16px;
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-wrap .unit {
+      position: absolute;
+      right: 14px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      pointer-events: none;
+      font-weight: 500;
+    }
+
+    input[type="number"], input[type="text"] {
+      width: 100%;
+      padding: 13px 44px 13px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      color: var(--text);
+      background: #fafbfc;
+      transition: border-color 0.2s;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fff;
+    }
+
+    .radio-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .radio-btn {
+      flex: 1;
+      padding: 10px 8px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: #fafbfc;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s;
+      user-select: none;
+    }
+
+    .radio-btn.selected {
+      border-color: var(--primary);
+      background: #eef1fe;
+      color: var(--primary);
+    }
+
+    .slider-wrap {
+      margin-top: 6px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 3px;
+      background: var(--border);
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--primary);
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(79,110,247,0.4);
+    }
+
+    .slider-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .calc-btn {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(79,110,247,0.4);
+      transition: transform 0.1s, box-shadow 0.2s;
+      margin-bottom: 24px;
+      letter-spacing: 0.3px;
+    }
+
+    .calc-btn:active { transform: scale(0.98); }
+
+    .result-section { display: none; }
+    .result-section.show { display: block; }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .summary-item {
+      background: #f8faff;
+      border-radius: 12px;
+      padding: 14px 12px;
+      border: 1px solid #e6ecff;
+    }
+
+    .summary-item.highlight {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      border-color: transparent;
+      grid-column: span 2;
+    }
+
+    .summary-item .s-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .summary-item.highlight .s-label {
+      color: rgba(255,255,255,0.75);
+    }
+
+    .summary-item .s-value {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--primary);
+      letter-spacing: -0.5px;
+    }
+
+    .summary-item.highlight .s-value {
+      color: #fff;
+      font-size: 1.6rem;
+    }
+
+    .summary-item .s-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .summary-item.highlight .s-sub {
+      color: rgba(255,255,255,0.7);
+    }
+
+    .chart-container {
+      position: relative;
+      height: 240px;
+      margin-top: 8px;
+    }
+
+    .bar-chart-container {
+      position: relative;
+      height: 200px;
+      margin-top: 8px;
+    }
+
+    .breakdown-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    .breakdown-table th {
+      background: #f1f5f9;
+      padding: 10px 8px;
+      text-align: right;
+      font-weight: 700;
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+
+    .breakdown-table th:first-child { text-align: left; }
+
+    .breakdown-table td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      color: var(--text);
+    }
+
+    .breakdown-table td:first-child { text-align: left; font-weight: 600; }
+
+    .breakdown-table tr:last-child td { border-bottom: none; }
+
+    .breakdown-table .interest-cell { color: var(--primary); font-weight: 700; }
+
+    .rate-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .rate-positive { background: #dcfce7; color: #15803d; }
+
+    .toggle-table-btn {
+      width: 100%;
+      padding: 10px;
+      background: none;
+      border: 1.5px dashed var(--border);
+      border-radius: 10px;
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: all 0.2s;
+    }
+
+    .toggle-table-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+    .table-wrapper { display: none; overflow-x: auto; }
+    .table-wrapper.show { display: block; }
+
+    .section-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+    }
+
+    .legend {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>📈 복리 계산기</h1>
+  <p>거치식 · 적립식 복리 수익 계산</p>
+</header>
+
+<div class="tab-bar">
+  <button class="tab-btn active" id="tab-lump" onclick="switchTab('lump')">거치식</button>
+  <button class="tab-btn" id="tab-install" onclick="switchTab('install')">적립식</button>
+</div>
+
+<!-- 거치식 -->
+<div id="panel-lump">
+  <div class="card">
+    <div class="card-title">투자 정보</div>
+
+    <div class="field">
+      <label>초기 투자금 (원금)</label>
+      <div class="input-wrap">
+        <input type="number" id="lump-principal" placeholder="10,000,000" value="10000000" min="0" />
+        <span class="unit">원</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>연 이율 <span id="lump-rate-display" style="color:var(--primary)">5%</span></label>
+      <div class="slider-wrap">
+        <input type="range" id="lump-rate-slider" min="0.1" max="30" step="0.1" value="5"
+          oninput="syncSlider('lump-rate','lump-rate-display',this.value,'%')" />
+        <div class="slider-labels"><span>0.1%</span><span>30%</span></div>
+      </div>
+      <div class="input-wrap" style="margin-top:8px">
+        <input type="number" id="lump-rate" placeholder="5" value="5" min="0.01" max="100" step="0.01"
+          oninput="syncInput('lump-rate-slider','lump-rate-display',this.value,'%')" />
+        <span class="unit">%</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>투자 기간 <span id="lump-period-display" style="color:var(--primary)">10년</span></label>
+      <div class="slider-wrap">
+        <input type="range" id="lump-period-slider" min="1" max="50" step="1" value="10"
+          oninput="syncSlider('lump-period','lump-period-display',this.value,'년')" />
+        <div class="slider-labels"><span>1년</span><span>50년</span></div>
+      </div>
+      <div class="input-wrap" style="margin-top:8px">
+        <input type="number" id="lump-period" placeholder="10" value="10" min="1" max="100" step="1"
+          oninput="syncInput('lump-period-slider','lump-period-display',this.value,'년')" />
+        <span class="unit">년</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>복리 주기</label>
+      <div class="radio-group" id="lump-compound">
+        <div class="radio-btn selected" data-value="1" onclick="selectRadio('lump-compound',this)">연 1회</div>
+        <div class="radio-btn" data-value="4" onclick="selectRadio('lump-compound',this)">분기</div>
+        <div class="radio-btn" data-value="12" onclick="selectRadio('lump-compound',this)">월</div>
+        <div class="radio-btn" data-value="365" onclick="selectRadio('lump-compound',this)">일</div>
+      </div>
+    </div>
+  </div>
+
+  <button class="calc-btn" onclick="calcLump()">계산하기</button>
+
+  <div class="result-section" id="result-lump">
+    <div class="card">
+      <div class="section-title">계산 결과</div>
+      <div class="summary-grid" id="lump-summary"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">성장 그래프</div>
+      <div class="chart-container">
+        <canvas id="lump-line-chart"></canvas>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#4f6ef7"></div>최종 자산</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#e2e8f0"></div>원금</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">원금 vs 이자 비율</div>
+      <div class="bar-chart-container">
+        <canvas id="lump-doughnut-chart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <button class="toggle-table-btn" onclick="toggleTable('lump-table-wrap', this)">
+        📋 연도별 상세 내역 보기
+      </button>
+      <div class="table-wrapper" id="lump-table-wrap">
+        <table class="breakdown-table" id="lump-table">
+          <thead>
+            <tr>
+              <th>연도</th>
+              <th>연말 잔액</th>
+              <th>이자</th>
+              <th>누적 이자</th>
+            </tr>
+          </thead>
+          <tbody id="lump-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 적립식 -->
+<div id="panel-install" class="hidden">
+  <div class="card">
+    <div class="card-title">투자 정보</div>
+
+    <div class="field">
+      <label>초기 투자금 (원금)</label>
+      <div class="input-wrap">
+        <input type="number" id="inst-principal" placeholder="0" value="0" min="0" />
+        <span class="unit">원</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>월 납입금</label>
+      <div class="input-wrap">
+        <input type="number" id="inst-monthly" placeholder="300,000" value="300000" min="0" />
+        <span class="unit">원</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>연 이율 <span id="inst-rate-display" style="color:var(--primary)">5%</span></label>
+      <div class="slider-wrap">
+        <input type="range" id="inst-rate-slider" min="0.1" max="30" step="0.1" value="5"
+          oninput="syncSlider('inst-rate','inst-rate-display',this.value,'%')" />
+        <div class="slider-labels"><span>0.1%</span><span>30%</span></div>
+      </div>
+      <div class="input-wrap" style="margin-top:8px">
+        <input type="number" id="inst-rate" placeholder="5" value="5" min="0.01" max="100" step="0.01"
+          oninput="syncInput('inst-rate-slider','inst-rate-display',this.value,'%')" />
+        <span class="unit">%</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>투자 기간 <span id="inst-period-display" style="color:var(--primary)">10년</span></label>
+      <div class="slider-wrap">
+        <input type="range" id="inst-period-slider" min="1" max="50" step="1" value="10"
+          oninput="syncSlider('inst-period','inst-period-display',this.value,'년')" />
+        <div class="slider-labels"><span>1년</span><span>50년</span></div>
+      </div>
+      <div class="input-wrap" style="margin-top:8px">
+        <input type="number" id="inst-period" placeholder="10" value="10" min="1" max="100" step="1"
+          oninput="syncInput('inst-period-slider','inst-period-display',this.value,'년')" />
+        <span class="unit">년</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>복리 주기</label>
+      <div class="radio-group" id="inst-compound">
+        <div class="radio-btn selected" data-value="12" onclick="selectRadio('inst-compound',this)">월</div>
+        <div class="radio-btn" data-value="4" onclick="selectRadio('inst-compound',this)">분기</div>
+        <div class="radio-btn" data-value="1" onclick="selectRadio('inst-compound',this)">연 1회</div>
+      </div>
+    </div>
+  </div>
+
+  <button class="calc-btn" onclick="calcInstall()">계산하기</button>
+
+  <div class="result-section" id="result-install">
+    <div class="card">
+      <div class="section-title">계산 결과</div>
+      <div class="summary-grid" id="inst-summary"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">자산 성장 그래프</div>
+      <div class="chart-container">
+        <canvas id="inst-line-chart"></canvas>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#4f6ef7"></div>총 자산</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#f97316"></div>납입 원금</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#22c55e"></div>복리 이자</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">원금 vs 이자 비율</div>
+      <div class="bar-chart-container">
+        <canvas id="inst-doughnut-chart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <button class="toggle-table-btn" onclick="toggleTable('inst-table-wrap', this)">
+        📋 연도별 상세 내역 보기
+      </button>
+      <div class="table-wrapper" id="inst-table-wrap">
+        <table class="breakdown-table">
+          <thead>
+            <tr>
+              <th>연도</th>
+              <th>납입 원금</th>
+              <th>연말 잔액</th>
+              <th>누적 이자</th>
+            </tr>
+          </thead>
+          <tbody id="inst-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── Helpers ──────────────────────────────────────────────
+  const fmt = n => Math.round(n).toLocaleString('ko-KR');
+  const fmtShort = n => {
+    if (n >= 1e8) return (n / 1e8).toFixed(1) + '억';
+    if (n >= 1e4) return (n / 1e4).toFixed(0) + '만';
+    return Math.round(n).toLocaleString('ko-KR');
+  };
+
+  function syncSlider(inputId, displayId, val, unit) {
+    document.getElementById(inputId).value = val;
+    document.getElementById(displayId).textContent = val + unit;
+  }
+
+  function syncInput(sliderId, displayId, val, unit) {
+    document.getElementById(sliderId).value = val;
+    document.getElementById(displayId).textContent = val + unit;
+  }
+
+  function selectRadio(groupId, el) {
+    document.querySelectorAll('#' + groupId + ' .radio-btn').forEach(b => b.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  function getRadioValue(groupId) {
+    const sel = document.querySelector('#' + groupId + ' .radio-btn.selected');
+    return sel ? Number(sel.dataset.value) : 1;
+  }
+
+  function switchTab(tab) {
+    document.getElementById('tab-lump').classList.toggle('active', tab === 'lump');
+    document.getElementById('tab-install').classList.toggle('active', tab === 'install');
+    document.getElementById('panel-lump').classList.toggle('hidden', tab !== 'lump');
+    document.getElementById('panel-install').classList.toggle('hidden', tab !== 'install');
+  }
+
+  function toggleTable(id, btn) {
+    const el = document.getElementById(id);
+    const showing = el.classList.toggle('show');
+    btn.textContent = showing ? '📋 연도별 상세 내역 닫기' : '📋 연도별 상세 내역 보기';
+  }
+
+  let lumpLineChart = null, lumpDoughnut = null;
+  let instLineChart = null, instDoughnut = null;
+
+  function destroyChart(c) { if (c) { c.destroy(); } }
+
+  // ── 거치식 계산 ────────────────────────────────────────
+  function calcLump() {
+    const principal = parseFloat(document.getElementById('lump-principal').value) || 0;
+    const rate = parseFloat(document.getElementById('lump-rate').value) / 100;
+    const years = parseInt(document.getElementById('lump-period').value) || 1;
+    const n = getRadioValue('lump-compound');
+
+    const rows = [];
+    let cumInterest = 0;
+    for (let y = 1; y <= years; y++) {
+      const balance = principal * Math.pow(1 + rate / n, n * y);
+      const interest = balance - principal - cumInterest;
+      cumInterest += interest;
+      rows.push({ year: y, balance, interest, cumInterest });
+    }
+
+    const final = rows[rows.length - 1].balance;
+    const totalInterest = final - principal;
+    const returnRate = principal > 0 ? (totalInterest / principal * 100) : 0;
+
+    // Summary
+    const sg = document.getElementById('lump-summary');
+    sg.innerHTML = `
+      <div class="summary-item highlight">
+        <div class="s-label">최종 자산</div>
+        <div class="s-value">${fmt(final)}원</div>
+        <div class="s-sub">수익률 +${returnRate.toFixed(1)}%</div>
+      </div>
+      <div class="summary-item">
+        <div class="s-label">투자 원금</div>
+        <div class="s-value" style="color:var(--text)">${fmt(principal)}원</div>
+      </div>
+      <div class="summary-item">
+        <div class="s-label">총 이자 수익</div>
+        <div class="s-value">${fmt(totalInterest)}원</div>
+        <div class="s-sub"><span class="rate-badge rate-positive">+${returnRate.toFixed(1)}%</span></div>
+      </div>
+      <div class="summary-item">
+        <div class="s-label">CAGR (연평균)</div>
+        <div class="s-value">${(Math.pow(final/principal, 1/years)-1 > 0 ? ((Math.pow(final/principal, 1/years)-1)*100).toFixed(2) : 0)}%</div>
+      </div>
+      <div class="summary-item">
+        <div class="s-label">복리 주기</div>
+        <div class="s-value" style="color:var(--text);font-size:1rem">${n === 1 ? '연 1회' : n === 4 ? '분기별' : n === 12 ? '월별' : '일별'}</div>
+      </div>
+    `;
+
+    // Line chart
+    const labels = rows.map(r => r.year + '년');
+    const balances = rows.map(r => r.balance);
+    const principals = rows.map(() => principal);
+
+    destroyChart(lumpLineChart);
+    lumpLineChart = new Chart(document.getElementById('lump-line-chart'), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: '최종 자산',
+            data: balances,
+            borderColor: '#4f6ef7',
+            backgroundColor: 'rgba(79,110,247,0.12)',
+            fill: true,
+            tension: 0.4,
+            pointRadius: years <= 20 ? 4 : 0,
+            borderWidth: 2,
+          },
+          {
+            label: '원금',
+            data: principals,
+            borderColor: '#cbd5e1',
+            backgroundColor: 'transparent',
+            borderDash: [6, 4],
+            pointRadius: 0,
+            borderWidth: 1.5,
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: {
+          callbacks: { label: ctx => ' ' + fmt(ctx.raw) + '원' }
+        }},
+        scales: {
+          y: { ticks: { callback: v => fmtShort(v), font: { size: 11 } }, grid: { color: '#f1f5f9' } },
+          x: { ticks: { font: { size: 11 }, maxTicksLimit: 10 } }
+        }
+      }
+    });
+
+    // Doughnut
+    destroyChart(lumpDoughnut);
+    lumpDoughnut = new Chart(document.getElementById('lump-doughnut-chart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['투자 원금', '이자 수익'],
+        datasets: [{
+          data: [principal, totalInterest],
+          backgroundColor: ['#e2e8f0', '#4f6ef7'],
+          borderWidth: 0,
+          hoverOffset: 8,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '68%',
+        plugins: {
+          legend: { position: 'bottom', labels: { font: { size: 12 }, padding: 16 } },
+          tooltip: { callbacks: { label: ctx => ' ' + fmt(ctx.raw) + '원 (' + (ctx.raw/final*100).toFixed(1) + '%)' } }
+        }
+      }
+    });
+
+    // Table
+    const tbody = document.getElementById('lump-tbody');
+    tbody.innerHTML = rows.map(r => `
+      <tr>
+        <td>${r.year}년</td>
+        <td>${fmt(r.balance)}원</td>
+        <td class="interest-cell">+${fmt(r.interest)}원</td>
+        <td>${fmt(r.cumInterest)}원</td>
+      </tr>
+    `).join('');
+
+    document.getElementById('result-lump').classList.add('show');
+  }
+
+  // ── 적립식 계산 ────────────────────────────────────────
+  function calcInstall() {
+    const principal = parseFloat(document.getElementById('inst-principal').value) || 0;
+    const monthly = parseFloat(document.getElementById('inst-monthly').value) || 0;
+    const rate = parseFloat(document.getElementById('inst-rate').value) / 100;
+    const years = parseInt(document.getElementById('inst-period').value) || 1;
+    const n = getRadioValue('inst-compound');
+
+    const ratePerPeriod = rate / n;
+    const monthlyRate = rate / 12;
+
+    const rows = [];
+    let balance = principal;
+    let totalPaid = principal;
+
+    for (let y = 1; y <= years; y++) {
+      const prevBalance = balance;
+      // Simulate month by month
+      for (let m = 1; m <= 12; m++) {
+        balance += monthly;
+        totalPaid += monthly;
+        // Apply compound interest monthly (or convert to match chosen period)
+        balance *= (1 + monthlyRate);
+      }
+      const yearInterest = balance - totalPaid;
+      rows.push({
+        year: y,
+        totalPaid,
+        balance,
+        cumInterest: balance - totalPaid,
+      });
+    }
+
+    const final = rows[rows.length - 1].balance;
+    const totalPaidFinal = rows[rows.length - 1].totalPaid;
+    const totalInterest = final - totalPaidFinal;
+    const returnRate = totalPaidFinal > 0 ? (totalInterest / totalPaidFinal * 100) : 0;
+    const totalMonths = years * 12;
+
+    const sg = document.getElementById('inst-summary');
+    sg.innerHTML = `
+      <div class="summary-item highlight">
+        <div class="s-label">최종 자산</div>
+        <div class="s-value">${fmt(final)}원</div>
+        <div class="s-sub">수익률 +${returnRate.toFixed(1)}%</div>
+      </div>
+      <div class="summary-item">
+        <div class="s-label">총 납입 원금</div>
+        <div class="s-value" style="color:var(--text)">${fmt(totalPaidFinal)}원</div>
+        <div class="s-sub">월 ${fmt(monthly)}원 × ${totalMonths}개월</div>
+      </div>
+      <div class="summary-item">
+        <div class="s-label">총 이자 수익</div>
+        <div class="s-value">${fmt(totalInterest)}원</div>
+        <div class="s-sub"><span class="rate-badge rate-positive">+${returnRate.toFixed(1)}%</span></div>
+      </div>
+      <div class="summary-item">
+        <div class="s-label">초기 원금</div>
+        <div class="s-value" style="color:var(--text)">${fmt(principal)}원</div>
+      </div>
+      <div class="summary-item">
+        <div class="s-label">연 이율</div>
+        <div class="s-value" style="color:var(--text)">${document.getElementById('inst-rate').value}%</div>
+      </div>
+    `;
+
+    const labels = rows.map(r => r.year + '년');
+
+    destroyChart(instLineChart);
+    instLineChart = new Chart(document.getElementById('inst-line-chart'), {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: '납입 원금',
+            data: rows.map(r => r.totalPaid),
+            backgroundColor: 'rgba(249,115,22,0.7)',
+            borderRadius: 4,
+            stack: 'a',
+          },
+          {
+            label: '복리 이자',
+            data: rows.map(r => r.cumInterest),
+            backgroundColor: 'rgba(34,197,94,0.7)',
+            borderRadius: 4,
+            stack: 'a',
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: ctx => ' ' + ctx.dataset.label + ': ' + fmt(ctx.raw) + '원'
+            }
+          }
+        },
+        scales: {
+          y: { stacked: true, ticks: { callback: v => fmtShort(v), font: { size: 11 } }, grid: { color: '#f1f5f9' } },
+          x: { stacked: true, ticks: { font: { size: 11 }, maxTicksLimit: 10 } }
+        }
+      }
+    });
+
+    destroyChart(instDoughnut);
+    instDoughnut = new Chart(document.getElementById('inst-doughnut-chart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['납입 원금', '이자 수익'],
+        datasets: [{
+          data: [totalPaidFinal, totalInterest],
+          backgroundColor: ['#f97316', '#22c55e'],
+          borderWidth: 0,
+          hoverOffset: 8,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '68%',
+        plugins: {
+          legend: { position: 'bottom', labels: { font: { size: 12 }, padding: 16 } },
+          tooltip: { callbacks: { label: ctx => ' ' + fmt(ctx.raw) + '원 (' + (ctx.raw/final*100).toFixed(1) + '%)' } }
+        }
+      }
+    });
+
+    const tbody = document.getElementById('inst-tbody');
+    tbody.innerHTML = rows.map(r => `
+      <tr>
+        <td>${r.year}년</td>
+        <td>${fmt(r.totalPaid)}원</td>
+        <td>${fmt(r.balance)}원</td>
+        <td class="interest-cell">+${fmt(r.cumInterest)}원</td>
+      </tr>
+    `).join('');
+
+    document.getElementById('result-install').classList.add('show');
+  }
+</script>
+</body>
+</html>
